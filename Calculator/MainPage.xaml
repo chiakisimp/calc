@@ -37,15 +37,79 @@
                VerticalTextAlignment="Center"
                Padding="50"
                FontSize="50"/>
-        <CollectionView Grid.Column="99" Grid.RowSpan="99" ItemsSource="{Binding HistoryList}">
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
+        <VerticalStackLayout Grid.Column="4"
+                     Grid.Row="1"
+                     Grid.RowSpan="7"
+                     Padding="5"
+                     Spacing="5">
+
+    <Grid ColumnDefinitions="*,*"
+          ColumnSpacing="5">
+
+        <Button Text="История"
+                Grid.Column="0"
+                Clicked="OnHistoryTabClicked"/>
+
+        <Button Text="Память"
+                Grid.Column="1"
+                Clicked="OnMemoryTabClicked"/>
+    </Grid>
+
+    <CollectionView x:Name="HistoryView"
+                    ItemsSource="{Binding HistoryList}"
+                    VerticalOptions="Fill"
+                    IsVisible="True">
+
+        <CollectionView.ItemTemplate>
+            <DataTemplate>
+                <Button Text="{Binding}"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                          Path=BindingContext.RecallHistoryCommand}"
+                        CommandParameter="{Binding}"/>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+
+    <CollectionView x:Name="MemoryView"
+                    ItemsSource="{Binding MemoryList}"
+                    VerticalOptions="Fill"
+                    IsVisible="False">
+
+        <CollectionView.ItemTemplate>
+            <DataTemplate>
+                <VerticalStackLayout Spacing="2">
                     <Button Text="{Binding}"
-                            Command="{Binding Source={RelativeSource AncestorType=CollectionView}, Path=BindingContext.SetCharCommand}"
+                        Grid.Column="0"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                            Path=BindingContext.SelectMemoryCommand}"
+                        CommandParameter="{Binding}"/>
+
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="3">
+                        <Button Text="MC"
+                            Grid.Column="1"
+                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                Path=BindingContext.RemoveMemoryCommand}"
                             CommandParameter="{Binding}"/>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+
+                        <Button Text="M+"
+                            Grid.Column="2"
+                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                Path=BindingContext.AddToMemoryCommand}"
+                            CommandParameter="{Binding}"/>
+
+                        <Button Text="M-"
+                            Grid.Column="3"
+                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                Path=BindingContext.SubFromMemoryCommand}"
+                            CommandParameter="{Binding}"/>
+                            </Grid>        
+                </VerticalStackLayout>
+                
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+
+</VerticalStackLayout>
         <Grid Grid.Row="1" Grid.ColumnSpan="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>

@@ -288,5 +288,301 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("=");
             Assert.AreEqual("2,25", calc.Display);
         }
+
+
+        [TestMethod]
+        public void Дисплей_ДолженПравильноВывестиРезультат_ПослеСложенияСПроцентом()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("%");
+            calc.SetCharCommand.Execute("=");
+
+            Assert.AreEqual("220", calc.Display);
+        }
+
+        [TestMethod]
+        public void Дисплей_ДолженПравильноВывестиРезультат_ПослеИнверсииЧисла()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("±");
+
+            Assert.AreEqual("-5", calc.Display);
+        }
+
+        [TestMethod]
+        public void Дисплей_ДолженПравильноВывестиРезультат_ПослеСтиранияЦифры()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("3");
+            calc.SetCharCommand.Execute("⌫");
+
+            Assert.AreEqual("12", calc.Display);
+        }
+
+        [TestMethod]
+        public void Дисплей_ДолженПравильноВывестиРезультат_ПослеОчисткиДисплея()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("CE");
+
+            Assert.AreEqual("0", calc.Display);
+        }
+
+        [TestMethod]
+        public void Дисплей_ДолженПравильноВывестиРезультат_ПослеЗагрузкиИзПамяти()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("4");
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("MS");
+            calc.SetCharCommand.Execute("C");
+            calc.SetCharCommand.Execute("MR");
+
+            Assert.AreEqual("42", calc.Display);
+        }
+
+        [TestMethod]
+        public void История_ДолжнаСохранятьПолноеВыражение()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("=");
+
+            Assert.HasCount(1, calc.HistoryList);
+            Assert.AreEqual("40", calc.HistoryList[0]);
+        }
+
+        [TestMethod]
+        public void История_ДолжнаСохранятьПовторныеВычисления()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("=");
+
+            calc.SetCharCommand.Execute("=");
+
+            Assert.HasCount(2, calc.HistoryList);
+            Assert.AreEqual("40", calc.HistoryList[0]);
+            Assert.AreEqual("55", calc.HistoryList[1]);
+        }
+
+        [TestMethod]
+        public void Память_MS_ДобавляетНесколькоЗначений()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            Assert.HasCount(2, calc.MemoryList);
+            Assert.AreEqual("20", calc.MemoryList[0]);
+            Assert.AreEqual("10", calc.MemoryList[1]);
+        }
+
+        [TestMethod]
+        public void Память_MPlus_ИзменяетВыбранноеЗначение()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("M+");
+
+            Assert.AreEqual("15", calc.MemoryList[0]);
+        }
+
+        [TestMethod]
+        public void Память_Minus_ИзменяетВыбранноеЗначение()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("M-");
+
+            Assert.AreEqual("15", calc.MemoryList[0]);
+        }
+
+        [TestMethod]
+        public void Память_MC_ОчищаетВсеЗначения()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("MC");
+
+            Assert.IsEmpty(calc.MemoryList);
+        }
+
+        [TestMethod]
+        public void История_НажатиеНаРезультатВосстанавливаетЕго()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("=");
+
+            calc.RecallHistoryCommand.Execute("40");
+
+            Assert.AreEqual("40", calc.Display);
+        }
+
+        [TestMethod]
+        public void Память_ДолжнаВосстановитьВыбранноеЗначение()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SelectMemoryCommand.Execute("10");
+
+            Assert.AreEqual("10", calc.Display);
+        }
+
+        [TestMethod]
+        public void Память_ДолжнаУдалитьВыбранноеЗначение()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.RemoveMemoryCommand.Execute("20");
+
+            Assert.HasCount(1, calc.MemoryList);
+            Assert.AreEqual("10", calc.MemoryList[0]);
+        }
+
+        [TestMethod]
+        public void Память_MCНеДолжнаОчищатьИсторию()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("3");
+            calc.SetCharCommand.Execute("=");
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("MC");
+
+            Assert.IsEmpty(calc.MemoryList);
+            Assert.HasCount(1, calc.HistoryList);
+            Assert.AreEqual("5", calc.HistoryList[0]);
+        }
+
+        [TestMethod]
+        public void Очистка_CНеДолжнаУдалятьПамять()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("4");
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("MS");
+
+            calc.SetCharCommand.Execute("C");
+
+            Assert.AreEqual("0", calc.Display);
+            Assert.HasCount(1, calc.MemoryList);
+            Assert.AreEqual("42", calc.MemoryList[0]);
+        }
+
+        [TestMethod]
+        public void История_ПослеВосстановленияРезультатаДолжнаПозволятьНовыйВвод()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("=");
+
+            calc.RecallHistoryCommand.Execute("40");
+
+            calc.SetCharCommand.Execute("7");
+
+            Assert.AreEqual("7", calc.Display);
+        }
+
+        [TestMethod]
+        public void История_ПослеВосстановленияРезультатаДолжнаСбрасыватьПредыдущуюОперацию()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("5");
+            calc.SetCharCommand.Execute("=");
+
+            calc.RecallHistoryCommand.Execute("40");
+
+            calc.SetCharCommand.Execute("+");
+            calc.SetCharCommand.Execute("2");
+            calc.SetCharCommand.Execute("=");
+
+            Assert.AreEqual("42", calc.Display);
+        }
     }
 }

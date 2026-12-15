@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace CalcLibrary
 {
@@ -9,141 +10,448 @@ namespace CalcLibrary
     {
         string Display { get; }
         IRelayCommand<string> SetCharCommand { get; }
+        IRelayCommand<string> RecallHistoryCommand { get; }
+        IRelayCommand<string> SelectMemoryCommand { get; }
+        IRelayCommand<string> ClearMemoryItemCommand { get; }
         ObservableCollection<string> HistoryList { get; }
-        ObservableCollection<string> MemoryList { get; }
+        ObservableCollection<MemoryItem> MemoryList { get; }
     }
 
     public partial class Calc : ObservableObject, ICalc
     {
-        private string? _operation = null;
-        private string? _prevsomeChar = null;
-        private double? _firstOperand = null;
-        private double? _secondOperand = null;
+        private string? _operation;
+        private double? _firstOperand;
+        private double? _lastOperand;
+        private string? _lastOperation;
+
+        private bool _startNewEntry = true;
+        private MemoryItem? _selectedMemory;
 
         [ObservableProperty]
         private string _display = "0";
 
-        public ObservableCollection<string> HistoryList { get; } = new ObservableCollection<string>();
-        public ObservableCollection<string> MemoryList { get; } = new ObservableCollection<string>();
+        public ObservableCollection<string> HistoryList { get; } = new();
+        public ObservableCollection<MemoryItem> MemoryList { get; } = new();
+
+        private double CurrentValue
+        {
+            get
+            {
+                double.TryParse(
+                    Display,
+                    NumberStyles.Float,
+                    CultureInfo.GetCultureInfo("ru-RU"),
+                    out double value);
+
+                return value;
+            }
+        }
+
+        private string Format(double value)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                return "ERROR";
+
+            return value.ToString("G15", CultureInfo.GetCultureInfo("ru-RU"));
+        }
 
         [RelayCommand]
         private void SetChar(string someChar)
         {
-            switch (someChar)
+            if (string.IsNullOrEmpty(someChar))
+                return;
+
+            if (someChar == "C")
             {
+                ClearAll();
+                return;
+            }
 
-                case "0":
-                case "1":
-                case "2":
-                case "3":
-                case "4":
-                case "5":
-                case "6":
-                case "7":
-                case "8":
-                case "9":
-                    if (Display == "ERROR")
-                    {
-                        Display = "0";
-                        _firstOperand = null;
-                        _secondOperand = null;
-                        _operation = null;
-                    }
+            if (someChar == "CE")
+            {
+                Display = "0";
+                _startNewEntry = true;
+                return;
+            }
 
-                    if (_operation != null && _firstOperand == null)
-                    {
-                        _firstOperand = Convert.ToDouble(Display);
-                        Display = "0";
-                    }
+            if (someChar == "⌫")
+            {
+                Backspace();
+                return;
+            }
 
-                    if (Display == "0" || _prevsomeChar == "=")
-                    {
-                        Display = someChar.ToString();
-                    }
-                    else
-                    {
-                        Display += someChar.ToString();
-                    }
-                    break;
+            if (someChar == "MC")
+            {
+                MemoryList.Clear();
+                _selectedMemory = null;
+                return;
+            }
+
+            if (someChar == "MR")
+            {
+                RecallMemory();
+                return;
+            }
+
+            if (someChar == "MS")
+            {
+                StoreMemory(CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "M+")
+            {
+                ChangeMemory(CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "M-")
+            {
+                ChangeMemory(-CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "±")
+            {
+                Display = Format(-CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == ".")
+            {
+                AddDecimalSeparator();
+                return;
+            }
+
+            if ("0123456789".Contains(someChar))
+            {
+                AddDigit(someChar);
+                return;
+            }
+
+            if (someChar == "√")
+            {
+                if (CurrentValue < 0)
+                {
+                    Display = "ERROR";
+                    _startNewEntry = true;
+                    return;
+                }
+
+                Display = Format(Math.Sqrt(CurrentValue));
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "x²")
+            {
+                Display = Format(CurrentValue * CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "1/x")
+            {
+                if (CurrentValue == 0)
+                {
+                    Display = "ERROR";
+                    _startNewEntry = true;
+                    return;
+                }
+
+                Display = Format(1 / CurrentValue);
+                _startNewEntry = true;
+                return;
+            }
+
+            if (someChar == "%")
+            {
+                ApplyPercent();
+                return;
+            }
+
+            if (someChar == "+" || someChar == "-" ||
+                someChar == "*" || someChar == "/")
+            {
+                SetOperation(someChar);
+                return;
+            }
+
+            if (someChar == "=")
+            {
+                Calculate();
+            }
+        }
+
+        private void AddDigit(string digit)
+        {
+            if (Display == "ERROR")
+                ClearAll();
+
+            if (_startNewEntry)
+            {
+                Display = digit;
+                _startNewEntry = false;
+            }
+            else if (Display == "0")
+            {
+                Display = digit;
+            }
+            else if (Display.Length < 16)
+            {
+                Display += digit;
+            }
+        }
+
+        private void AddDecimalSeparator()
+        {
+            if (Display == "ERROR")
+                ClearAll();
+
+            string separator =
+                CultureInfo.GetCultureInfo("ru-RU").NumberFormat.NumberDecimalSeparator;
+
+            if (_startNewEntry)
+            {
+                Display = "0" + separator;
+                _startNewEntry = false;
+            }
+            else if (!Display.Contains(separator))
+            {
+                Display += separator;
+            }
+        }
+
+        private void SetOperation(string operation)
+        {
+            if (Display == "ERROR")
+                return;
+
+            if (_operation != null && !_startNewEntry)
+                Calculate();
+
+            _firstOperand = CurrentValue;
+            _operation = operation;
+            _startNewEntry = true;
+        }
+
+
+        private void Calculate()
+        {
+            string? operation;
+            double firstOperand;
+            double secondOperand;
+
+            if (_operation != null && _firstOperand != null)
+            {
+                operation = _operation;
+                firstOperand = _firstOperand.Value;
+                secondOperand = CurrentValue;
+            }
+            else if (_lastOperation != null && _lastOperand != null)
+            {
+                operation = _lastOperation;
+                firstOperand = CurrentValue;
+                secondOperand = _lastOperand.Value;
+            }
+            else
+            {
+                return;
+            }
+
+            double result;
+
+            switch (operation)
+            {
                 case "+":
+                    result = firstOperand + secondOperand;
+                    break;
+
                 case "-":
+                    result = firstOperand - secondOperand;
+                    break;
+
                 case "*":
+                    result = firstOperand * secondOperand;
+                    break;
+
                 case "/":
-                    if (_operation != null && _firstOperand != null && _secondOperand == null)
-                    {
-                        SetChar("=");
-                    }
-                    _firstOperand = null;
-                    _secondOperand = null;
-                    _operation = someChar;
-                    break;
-                case "√":
-                    _secondOperand = Math.Sqrt(Convert.ToDouble(Display));
-                    break;
-                case "x²":
-                    _secondOperand = Math.Pow(Convert.ToDouble(Display), 2);
-                    break;
-                case "1/x":
-                    _secondOperand = 1 / Convert.ToDouble(Display);
-                    break;
-
-
-                case "=":
-                    double? result = null;
-
-                    if (_secondOperand == null)
-                    {
-                        _secondOperand = Convert.ToDouble(Display);
-                    }
-                    if (_operation != null && _firstOperand == null)
-                    {
-                        _firstOperand = Convert.ToDouble(Display);
-                    }
-                    switch (_operation)
-                    {
-                        case "+":
-                            result = _firstOperand + _secondOperand;
-                            break;
-                        case "*":
-                            result = _firstOperand * _secondOperand;
-                            break;
-                        case "-":
-                            result = _firstOperand - _secondOperand;
-                            break;
-                        case "/":
-                            if (_secondOperand > 0.0000001 || _secondOperand < -0.0000001)
-                            {
-
-                                result = _firstOperand / _secondOperand;
-                            }
-                            else
-                            {
-                                result = null;
-                            }
-                            break;
-                        default:
-                            result = _secondOperand;
-                            break;
-
-                    }
-
-                    if (result == null)
+                    if (secondOperand == 0)
                     {
                         Display = "ERROR";
+                        ResetOperation();
+                        _startNewEntry = true;
+                        return;
                     }
-                    else
-                    {
-                        Display = result.ToString();
-                        HistoryList.Add(Display);
-                        _firstOperand = result;
-                    }
-                    break;
 
+                    result = firstOperand / secondOperand;
+                    break;
 
                 default:
-                    break;
+                    return;
             }
-            _prevsomeChar = someChar;
+
+            if (double.IsNaN(result) || double.IsInfinity(result))
+            {
+                Display = "ERROR";
+                ResetOperation();
+                _startNewEntry = true;
+                return;
+            }
+
+            _lastOperand = secondOperand;
+            _lastOperation = operation;
+
+            Display = Format(result);
+            HistoryList.Add(Display);
+
+            _firstOperand = result;
+            _operation = null;
+            _startNewEntry = true;
+        }
+
+
+        private void ApplyPercent()
+        {
+            double value = CurrentValue;
+
+            if (_firstOperand != null && _operation != null)
+            {
+                value = _operation == "+" || _operation == "-"
+                    ? _firstOperand.Value * value / 100
+                    : value / 100;
+            }
+            else
+            {
+                value /= 100;
+            }
+
+            Display = Format(value);
+            _startNewEntry = true;
+        }
+
+        private void Backspace()
+        {
+            if (_startNewEntry || Display == "ERROR")
+            {
+                Display = "0";
+                _startNewEntry = false;
+                return;
+            }
+
+            if (Display.Length <= 1 ||
+                (Display.Length == 2 && Display.StartsWith("-")))
+            {
+                Display = "0";
+            }
+            else
+            {
+                Display = Display[..^1];
+            }
+        }
+
+        private void StoreMemory(double value)
+        {
+            var item = new MemoryItem(value.ToString());
+            MemoryList.Insert(0, item);
+            _selectedMemory = item;
+        }
+
+        private void ChangeMemory(double value)
+        {
+            if (_selectedMemory == null)
+            {
+                StoreMemory(value);
+                return;
+            }
+
+            _selectedMemory.Value = value.ToString();
+        }
+
+        private void RecallMemory()
+        {
+            string? value = _selectedMemory?.Value ?? MemoryList.FirstOrDefault()?.Value;
+
+            if (value == null)
+                return;
+
+            Display = value;
+            _startNewEntry = true;
+        }
+
+        [RelayCommand]
+        private void SelectMemory(Guid id)
+        {
+            var item = MemoryList.FirstOrDefault(x => x.Id == id);
+            _selectedMemory = item;
+            RecallMemory();
+        }
+
+        [RelayCommand]
+        private void ClearMemoryItem(Guid id)
+        {
+            var item = MemoryList.FirstOrDefault(x => x.Id == id);
+            if (item == null)
+                return;
+            MemoryList.Remove(item);
+            if (_selectedMemory == item)
+                _selectedMemory = null;
+        }
+
+        [RelayCommand]
+        private void AddToMemoryItem(Guid id)
+        {
+            var item = MemoryList.FirstOrDefault(x => x.Id == id);
+            if (item == null)
+                return;
+            item.Value = (double.Parse(item.Value) + double.Parse(Display)).ToString();
+        }
+
+        [RelayCommand]
+        private void SubFromMemoryItem(Guid id)
+        {
+            var item = MemoryList.FirstOrDefault(x => x.Id == id);
+            if (item == null)
+                return;
+            item.Value = (double.Parse(item.Value) - double.Parse(Display)).ToString();
+        }
+
+        [RelayCommand]
+        private void RecallHistory(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return;
+
+            Display = value;
+
+            _firstOperand = null;
+            _operation = null;
+            _lastOperand = null;
+            _lastOperation = null;
+
+            _startNewEntry = true;
+        }
+
+        private void ClearAll()
+        {
+            Display = "0";
+            _firstOperand = null;
+            _lastOperand = null;
+            _lastOperation = null;
+            _operation = null;
+            _startNewEntry = true;
+        }
+
+        private void ResetOperation()
+        {
+            _firstOperand = null;
+            _lastOperand = null;
+            _lastOperation = null;
+            _operation = null;
         }
     }
 }
