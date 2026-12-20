@@ -11,8 +11,6 @@ namespace CalcLibrary
         string Display { get; }
         IRelayCommand<string> SetCharCommand { get; }
         IRelayCommand<string> RecallHistoryCommand { get; }
-        IRelayCommand<string> SelectMemoryCommand { get; }
-        IRelayCommand<string> ClearMemoryItemCommand { get; }
         ObservableCollection<string> HistoryList { get; }
         ObservableCollection<MemoryItem> MemoryList { get; }
     }
@@ -207,6 +205,7 @@ namespace CalcLibrary
             }
         }
 
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void AddDecimalSeparator()
         {
             if (Display == "ERROR")
@@ -226,6 +225,7 @@ namespace CalcLibrary
             }
         }
 
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void SetOperation(string operation)
         {
             if (Display == "ERROR")
@@ -239,7 +239,7 @@ namespace CalcLibrary
             _startNewEntry = true;
         }
 
-
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void Calculate()
         {
             string? operation;
@@ -314,7 +314,6 @@ namespace CalcLibrary
             _startNewEntry = true;
         }
 
-
         private void ApplyPercent()
         {
             double value = CurrentValue;
@@ -354,13 +353,18 @@ namespace CalcLibrary
             }
         }
 
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void StoreMemory(double value)
         {
+            if (Display == "ERROR")
+                return;
+
             var item = new MemoryItem(value.ToString());
             MemoryList.Insert(0, item);
             _selectedMemory = item;
         }
 
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void ChangeMemory(double value)
         {
             if (_selectedMemory == null)
@@ -369,9 +373,14 @@ namespace CalcLibrary
                 return;
             }
 
-            _selectedMemory.Value = value.ToString();
+            double memoryValue = double.Parse(
+                _selectedMemory.Value,
+                CultureInfo.GetCultureInfo("ru-RU"));
+
+            _selectedMemory.Value = Format(value + memoryValue);
         }
 
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void RecallMemory()
         {
             string? value = _selectedMemory?.Value ?? MemoryList.FirstOrDefault()?.Value;
@@ -383,15 +392,15 @@ namespace CalcLibrary
             _startNewEntry = true;
         }
 
-        [RelayCommand]
-        private void SelectMemory(Guid id)
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
+        private void SelectMemoryItem(Guid id)
         {
             var item = MemoryList.FirstOrDefault(x => x.Id == id);
             _selectedMemory = item;
             RecallMemory();
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void ClearMemoryItem(Guid id)
         {
             var item = MemoryList.FirstOrDefault(x => x.Id == id);
@@ -402,25 +411,33 @@ namespace CalcLibrary
                 _selectedMemory = null;
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void AddToMemoryItem(Guid id)
         {
             var item = MemoryList.FirstOrDefault(x => x.Id == id);
             if (item == null)
                 return;
-            item.Value = (double.Parse(item.Value) + double.Parse(Display)).ToString();
+
+            double memoryValue = double.Parse(item.Value,
+                CultureInfo.GetCultureInfo("ru-RU"));
+
+            item.Value = Format(memoryValue + CurrentValue);
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void SubFromMemoryItem(Guid id)
         {
             var item = MemoryList.FirstOrDefault(x => x.Id == id);
             if (item == null)
                 return;
-            item.Value = (double.Parse(item.Value) - double.Parse(Display)).ToString();
+
+            double memoryValue = double.Parse(item.Value,
+                CultureInfo.GetCultureInfo("ru-RU"));
+
+            item.Value = Format(memoryValue - CurrentValue);
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
         private void RecallHistory(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -452,6 +469,24 @@ namespace CalcLibrary
             _lastOperand = null;
             _lastOperation = null;
             _operation = null;
+        }
+
+        private bool CanExecuteCommand()
+        {
+            return (Display != "Error");
+        }
+
+        [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
+        private void SetOp(string value)
+        {
+            SetChar(value);
+        }
+        
+
+        partial void OnDisplayChanged(string value)
+        { 
+            SetCharCommand.NotifyCanExecuteChanged();
+            SetOpCommand.NotifyCanExecuteChanged();
         }
     }
 }

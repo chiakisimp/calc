@@ -10,7 +10,28 @@
         <Grid.Resources>
             <Style TargetType="Button">
                 <Setter Property="Margin" Value="5"/>
-                <Setter Property="Background" Value="Pink"/>
+                <Setter Property="BackgroundColor" Value="Pink"/>
+                <Setter Property="TextColor" Value="White"/>
+
+                <Setter Property="VisualStateManager.VisualStateGroups">
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="Pink"/>
+                                    <Setter Property="TextColor" Value="White"/>
+                                </VisualState.Setters>
+                            </VisualState>
+
+                            <VisualState x:Name="Disabled">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="#252525"/>
+                                    <Setter Property="TextColor" Value="#777777"/>
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </Setter>
             </Style>
         </Grid.Resources>
         <Grid.ColumnDefinitions>
@@ -37,79 +58,85 @@
                VerticalTextAlignment="Center"
                Padding="50"
                FontSize="50"/>
-        <VerticalStackLayout Grid.Column="4"
-                     Grid.Row="1"
-                     Grid.RowSpan="7"
-                     Padding="5"
-                     Spacing="5">
+        <Grid Grid.Column="4"
+              Grid.Row="0"
+              Grid.RowSpan="8"
+              Padding="5"
+              RowDefinitions="Auto,*"
+              VerticalOptions="Fill"
+              RowSpacing="5">
 
-    <Grid ColumnDefinitions="*,*"
-          ColumnSpacing="5">
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,*"
+                  ColumnSpacing="5">
 
-        <Button Text="История"
-                Grid.Column="0"
-                Clicked="OnHistoryTabClicked"/>
+                <Button Text="История"
+                    Grid.Column="0"
+                    Clicked="OnHistoryTabClicked"/>
 
-        <Button Text="Память"
-                Grid.Column="1"
-                Clicked="OnMemoryTabClicked"/>
-    </Grid>
+                <Button Text="Память"
+                    Grid.Column="1"
+                    Clicked="OnMemoryTabClicked"/>
+            </Grid>
 
-    <CollectionView x:Name="HistoryView"
-                    ItemsSource="{Binding HistoryList}"
-                    VerticalOptions="Fill"
-                    IsVisible="True">
+            <CollectionView x:Name="HistoryView"
+                            Grid.Row="1"
+                            ItemsSource="{Binding HistoryList}"
+                            VerticalOptions="Fill"
+                            VerticalScrollBarVisibility="Always"
+                            IsVisible="True">
 
-        <CollectionView.ItemTemplate>
-            <DataTemplate>
-                <Button Text="{Binding}"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                          Path=BindingContext.RecallHistoryCommand}"
-                        CommandParameter="{Binding}"/>
-            </DataTemplate>
-        </CollectionView.ItemTemplate>
-    </CollectionView>
-
-    <CollectionView x:Name="MemoryView"
-                    ItemsSource="{Binding MemoryList}"
-                    VerticalOptions="Fill"
-                    IsVisible="False">
-
-        <CollectionView.ItemTemplate>
-            <DataTemplate>
-                <VerticalStackLayout Spacing="2">
-                    <Button Text="{Binding}"
-                        Grid.Column="0"
-                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                            Path=BindingContext.SelectMemoryCommand}"
-                        CommandParameter="{Binding}"/>
-
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="3">
-                        <Button Text="MC"
-                            Grid.Column="1"
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Button Text="{Binding}"
                             Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                Path=BindingContext.RemoveMemoryCommand}"
+                                              Path=BindingContext.RecallHistoryCommand}"
                             CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
-                        <Button Text="M+"
-                            Grid.Column="2"
-                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                Path=BindingContext.AddToMemoryCommand}"
-                            CommandParameter="{Binding}"/>
+            <CollectionView x:Name="MemoryView"
+                            Grid.Row="1"
+                            ItemsSource="{Binding MemoryList}"
+                            VerticalOptions="Fill"
+                            VerticalScrollBarVisibility="Always"
+                            IsVisible="False">
 
-                        <Button Text="M-"
-                            Grid.Column="3"
-                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                Path=BindingContext.SubFromMemoryCommand}"
-                            CommandParameter="{Binding}"/>
-                            </Grid>        
-                </VerticalStackLayout>
-                
-            </DataTemplate>
-        </CollectionView.ItemTemplate>
-    </CollectionView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <VerticalStackLayout Spacing="2">
+                            <Button Text="{Binding Value}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                      Path=BindingContext.SelectMemoryItemCommand}"
+                                    CommandParameter="{Binding Id}"/>
 
-</VerticalStackLayout>
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="3">
+                                <Button Text="MC"
+                                Grid.Column="0"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                    Path=BindingContext.ClearMemoryItemCommand}"
+                                CommandParameter="{Binding Id}"/>
+
+                                <Button Text="M+"
+                                Grid.Column="1"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                    Path=BindingContext.AddToMemoryItemCommand}"
+                                CommandParameter="{Binding Id}"/>
+
+                                <Button Text="M-"
+                                Grid.Column="2"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                    Path=BindingContext.SubFromMemoryItemCommand}"
+                                CommandParameter="{Binding Id}"/>
+                            </Grid>
+                        </VerticalStackLayout>
+
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+        </Grid>
         <Grid Grid.Row="1" Grid.ColumnSpan="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
@@ -132,19 +159,19 @@
         <Button Text="1/x" Grid.Row="3" Grid.Column="0" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="x²"  Grid.Row="3" Grid.Column="1" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="√"   Grid.Row="3" Grid.Column="2" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
-        <Button Text="/"   Grid.Row="3" Grid.Column="3" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
+        <Button Text="/"   Grid.Row="3" Grid.Column="3" Command="{Binding SetOpCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="7" Grid.Row="4" Grid.Column="0" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="8" Grid.Row="4" Grid.Column="1" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="9" Grid.Row="4" Grid.Column="2" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
-        <Button Text="*" Grid.Row="4" Grid.Column="3" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
+        <Button Text="*" Grid.Row="4" Grid.Column="3" Command="{Binding SetOpCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="4" Grid.Row="5" Grid.Column="0" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="5" Grid.Row="5" Grid.Column="1" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="6" Grid.Row="5" Grid.Column="2" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
-        <Button Text="-" Grid.Row="5" Grid.Column="3" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
+        <Button Text="-" Grid.Row="5" Grid.Column="3" Command="{Binding SetOpCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="1" Grid.Row="6" Grid.Column="0" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="2" Grid.Row="6" Grid.Column="1" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="3" Grid.Row="6" Grid.Column="2" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
-        <Button Text="+" Grid.Row="6" Grid.Column="3" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
+        <Button Text="+" Grid.Row="6" Grid.Column="3" Command="{Binding SetOpCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="±" Grid.Row="7" Grid.Column="0" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="0" Grid.Row="7" Grid.Column="1" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>
         <Button Text="." Grid.Row="7" Grid.Column="2" Command="{Binding SetCharCommand}" CommandParameter="{Binding Source={x:RelativeSource Mode=Self}, Path=Text}"/>

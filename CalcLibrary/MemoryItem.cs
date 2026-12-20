@@ -1,17 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CalcLibrary
 {
-    public class MemoryItem
+    public partial class MemoryItem : ObservableObject
     {
         public Guid Id { get; set; } = Guid.NewGuid();
-        public string Value { get; set; }
+        [ObservableProperty]
+        private string value;
         
         public MemoryItem(string value)
         {
-            Value = value;
+            this.value = value;
         }
     }
 }

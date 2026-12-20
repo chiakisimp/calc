@@ -406,8 +406,8 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("MS");
 
             Assert.HasCount(2, calc.MemoryList);
-            Assert.AreEqual("20", calc.MemoryList[0]);
-            Assert.AreEqual("10", calc.MemoryList[1]);
+            Assert.AreEqual("20", calc.MemoryList[0].Value);
+            Assert.AreEqual("10", calc.MemoryList[1].Value);
         }
 
         [TestMethod]
@@ -422,7 +422,7 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("5");
             calc.SetCharCommand.Execute("M+");
 
-            Assert.AreEqual("15", calc.MemoryList[0]);
+            Assert.AreEqual("15", calc.MemoryList[0].Value);
         }
 
         [TestMethod]
@@ -437,7 +437,7 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("5");
             calc.SetCharCommand.Execute("M-");
 
-            Assert.AreEqual("15", calc.MemoryList[0]);
+            Assert.AreEqual("15", calc.MemoryList[0].Value);
         }
 
         [TestMethod]
@@ -484,7 +484,7 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("0");
             calc.SetCharCommand.Execute("MS");
 
-            calc.SelectMemoryCommand.Execute("10");
+            calc.SelectMemoryItemCommand.Execute(calc.MemoryList[1].Id);
 
             Assert.AreEqual("10", calc.Display);
         }
@@ -502,10 +502,10 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("0");
             calc.SetCharCommand.Execute("MS");
 
-            calc.RemoveMemoryCommand.Execute("20");
+            calc.ClearMemoryItemCommand.Execute(calc.MemoryList[0].Id);
 
             Assert.HasCount(1, calc.MemoryList);
-            Assert.AreEqual("10", calc.MemoryList[0]);
+            Assert.AreEqual("10", calc.MemoryList[0].Value);
         }
 
         [TestMethod]
@@ -542,7 +542,7 @@ namespace CalcLibraryTests
 
             Assert.AreEqual("0", calc.Display);
             Assert.HasCount(1, calc.MemoryList);
-            Assert.AreEqual("42", calc.MemoryList[0]);
+            Assert.AreEqual("42", calc.MemoryList[0].Value);
         }
 
         [TestMethod]
@@ -583,6 +583,18 @@ namespace CalcLibraryTests
             calc.SetCharCommand.Execute("=");
 
             Assert.AreEqual("42", calc.Display);
+        }
+        [TestMethod]
+        public void Память_ЗначениеERRORНеДолжноПопадатьВПамять()
+        {
+            var calc = new Calc();
+
+            calc.SetCharCommand.Execute("1");
+            calc.SetCharCommand.Execute("/");
+            calc.SetCharCommand.Execute("0");
+            calc.SetCharCommand.Execute("MS");
+
+            Assert.HasCount(0, calc.MemoryList);
         }
     }
 }
