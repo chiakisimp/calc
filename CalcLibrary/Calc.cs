@@ -53,7 +53,7 @@ namespace CalcLibrary
             return value.ToString("G15", CultureInfo.GetCultureInfo("ru-RU"));
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExecuteChar))]
         private void SetChar(string someChar)
         {
             if (string.IsNullOrEmpty(someChar))
@@ -473,7 +473,19 @@ namespace CalcLibrary
 
         private bool CanExecuteCommand()
         {
-            return (Display != "Error");
+            return (Display != "ERROR");
+        }
+
+        private bool CanExecuteChar(string value)
+        {
+            if (Display != "ERROR")
+                return true;
+
+            if (string.IsNullOrEmpty(value))
+                return false;
+
+            return value is "C" or "CE" or "⌫" or "MC" or "."
+                || (value.Length == 1 && char.IsDigit(value[0]));
         }
 
         [RelayCommand(CanExecute = nameof(CanExecuteCommand))]
